@@ -133,6 +133,7 @@ async function playPackOpening() {
   pack.dataset.tugging = '';
   await finishTear();
   delete pack.dataset.tugging;
+  stage.dataset.misting = '';
   pack.dataset.released = '';
   stage.dataset.view = 'card';
 
@@ -199,6 +200,7 @@ async function revealCard(index, fromPack = false) {
   } finally {
     completeReveal(index);
     delete stage.dataset.opening;
+    delete stage.dataset.misting;
     delete stage.dataset.revealing;
     drawButton.removeAttribute('aria-disabled');
     revealing = false;

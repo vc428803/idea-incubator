@@ -359,6 +359,83 @@ h1, h2, p, ul { margin: 0; }
 .stage[data-view="card"] .tear-seal, .stage[data-view="card"] .tear-hint,
 .stage[data-view="card"]:not([data-opening]) .pack { visibility: hidden; }
 
+.pack-light {
+  position: absolute;
+  top: var(--tear-y);
+  left: 0;
+  width: var(--tear-cut);
+  height: 2px;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #83c3a844, #d2ffeac9 47%, #f0fff3);
+  box-shadow: 0 0 9px 3px #b7f7dab0, 0 0 25px 7px #78d4ad55;
+  transition: opacity .13s ease-out;
+}
+.pack[data-tugging] .pack-light { opacity: .52; }
+.stage[data-opening] .pack-light { opacity: .96; }
+.pack[data-released] .pack-light { opacity: 0; }
+
+.opening-bloom, .opening-mist {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.opening-bloom {
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 27%, #ccffe4ac, #92d8bd43 25%, transparent 63%);
+}
+.opening-mist {
+  left: 50%;
+  width: min(107%, 47rem);
+  background: url("assets/jade-mist.png") no-repeat;
+}
+.mist-rise {
+  z-index: 1;
+  top: 24%;
+  aspect-ratio: 1536 / 578;
+  background-size: 100% 177.16%;
+  transform-origin: 50% 100%;
+}
+.mist-drift {
+  z-index: 5;
+  top: 43%;
+  aspect-ratio: 1536 / 428;
+  background-size: 100% 239.25%;
+  background-position: center bottom;
+}
+.stage[data-misting] .opening-bloom { animation: jade-bloom 1030ms ease-out both; }
+.stage[data-misting] .mist-rise { animation: mist-rise 1100ms cubic-bezier(.18,.57,.34,1) both; }
+.stage[data-misting] .mist-drift { animation: mist-drift 1120ms cubic-bezier(.2,.64,.33,1) both; }
+.stage[data-misting] .card-face { animation: jade-reflection 1080ms ease-out both; }
+
+@keyframes jade-bloom {
+  0% { opacity: 0; transform: scale(.88); }
+  15% { opacity: .82; }
+  43% { opacity: .43; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+@keyframes mist-rise {
+  0% { opacity: 0; transform: translate(-50%, -96%) scale(.19, .24); }
+  17% { opacity: .96; transform: translate(-51%, -82%) scale(.67, .53); }
+  44% { opacity: .88; transform: translate(-52%, -75%) scale(.98, .76); }
+  77% { opacity: .38; transform: translate(-50%, -85%) scale(1.08, .83); }
+  100% { opacity: 0; transform: translate(-46%, -93%) scale(1.14, .92); }
+}
+@keyframes mist-drift {
+  0%, 8% { opacity: 0; transform: translate(-58%, -78%) rotate(-10deg) scale(.26, .47); }
+  25% { opacity: .79; transform: translate(-54%, -55%) rotate(-12deg) scale(.67, .82); }
+  52% { opacity: .74; transform: translate(-47%, -45%) rotate(-9deg) scale(.98, .96); }
+  78% { opacity: .30; transform: translate(-29%, -57%) rotate(-4deg) scale(1.19, 1); }
+  100% { opacity: 0; transform: translate(-13%, -70%) rotate(2deg) scale(1.25, .97); }
+}
+@keyframes jade-reflection {
+  0% { box-shadow: 0 0 0 #cbffe300; }
+  29% { box-shadow: 0 0 34px #a6edcc82, inset 0 0 15px #d5fbe567; }
+  100% { box-shadow: 0 0 0 #cbffe300; }
+}
+
 .fire {
   left: 50%;
   top: 50%;
@@ -447,7 +524,9 @@ h1, h2, p, ul { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .catalog-card, .draft, .stage[data-revealing] .fire, .stage[data-revealing] .stage-halo,
-  .pack-body, .pack-cap, .pack-lining {
+  .pack-body, .pack-cap, .pack-lining, .pack-light, .opening-bloom, .opening-mist,
+  .stage[data-misting] .opening-bloom, .stage[data-misting] .opening-mist,
+  .stage[data-misting] .card-face {
     transition: none;
     animation: none;
   }
