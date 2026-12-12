@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171d19">
-  <meta name="description" content="抽一張法寶牌，翻開它收著的靈感草案。">
+  <meta name="description" content="拆一包法寶牌，翻開它收著的靈感草案。">
   <title>藏寶閣｜法寶牌庫</title>
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=tear-pack">
+  <link rel="preload" as="image" href="assets/sealed-pack.png">
   <link rel="preload" as="image" href="assets/fire-ribbons.png">
-  <script src="site.js" defer></script>
+  <script src="site.js?v=tear-pack" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#draw">跳到抽牌</a>
@@ -22,9 +23,9 @@
     <section class="hero" id="reveal" aria-labelledby="site-title">
       <div class="hero-copy">
         <h1 id="site-title">藏寶閣</h1>
-        <p class="hero-description">抽一張法寶牌，翻開一個靈感。</p>
+        <p class="hero-description">拆一包法寶牌，翻開一個靈感。</p>
         <div class="draw-controls">
-          <button type="button" class="draw-button" id="draw">抽一張</button>
+          <button type="button" class="draw-button" id="draw">撕開卡包</button>
           <p class="deck-count" id="deck-count" aria-live="polite">牌堆剩下 13 張</p>
         </div>
         <section class="draft" id="draft" aria-labelledby="draft-label" hidden>
@@ -33,11 +34,11 @@
         </section>
         <p class="visually-hidden" id="reveal-status" role="status"></p>
       </div>
-      <div class="stage" id="stage" aria-hidden="true">
+      <div class="stage" id="stage" data-view="pack">
         <div class="stage-halo"></div>
         <div class="pile-shadow"></div>
         <div class="fire fire-back"></div>
-        <div class="card-position">
+        <div class="card-position" aria-hidden="true">
           <div class="base-card card-back"></div>
           <div class="card-rotor" id="rotor">
             <div class="card-face card-back">
@@ -52,6 +53,18 @@
             </div>
           </div>
         </div>
+        <div class="pack" id="pack">
+          <div class="pack-body">
+            <div class="pack-art pack-lower"></div>
+            <div class="pack-lining"></div>
+          </div>
+          <div class="pack-cap pack-cap-sealed"><div class="pack-art pack-upper"></div></div>
+          <div class="pack-cap pack-cap-peeled"><div class="pack-art pack-upper"></div></div>
+          <button type="button" id="tear-seal" class="tear-seal" aria-label="撕開卡包" aria-describedby="tear-hint">
+            <span class="tear-guide" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="tear-hint" id="tear-hint">沿金線往右拖</p>
         <div class="fire fire-front"></div>
       </div>
     </section>

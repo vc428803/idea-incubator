@@ -19,6 +19,8 @@ const deckCount = document.querySelector('#deck-count');
 const stage = document.querySelector('#stage');
 const rotor = document.querySelector('#rotor');
 const cardPosition = document.querySelector('.card-position');
+const pack = document.querySelector('#pack');
+const tearSeal = document.querySelector('#tear-seal');
 const faceArt = document.querySelector('#face-art');
 const faceArtifact = document.querySelector('#face-artifact');
 const faceTitle = document.querySelector('#face-title');
@@ -33,6 +35,9 @@ const duration = 1120;
 let remaining = projects.map((_, index) => index);
 let selected = null;
 let revealing = false;
+let tearProgress = 0;
+let gesture = null;
+let suppressSealClick = false;
 
 function setArt(element, index) {
   const tile = index % 8;
@@ -79,13 +84,16 @@ function paintCard(index) {
 }
 
 function updateDeckControls() {
-  drawButton.textContent = remaining.length ? (selected === null ? '抽一張' : '再抽一張') : '重新洗牌';
+  drawButton.textContent = remaining.length
+    ? (stage.dataset.view === 'pack' ? '撕開卡包' : '再開一包')
+    : '重新洗牌';
   deckCount.textContent = `牌堆剩下 ${remaining.length} 張`;
 }
 
 function completeReveal(index) {
   const project = projects[index];
   paintCard(index);
+  stage.dataset.view = 'card';
   stage.dataset.form = 'face';
   if (selected !== null) galleryButtons[selected].removeAttribute('aria-current');
   selected = index;
@@ -97,16 +105,47 @@ function completeReveal(index) {
   updateDeckControls();
 }
 
-async function revealCard(index) {
-  if (revealing || selected === index) return;
-  if (reducedMotion.matches || typeof rotor.animate !== 'function') {
-    completeReveal(index);
-    return;
-  }
+function setTear(value) {
+  tearProgress = Math.max(0, Math.min(1, value));
+  pack.style.setProperty('--tear-cut', `${tearProgress * 100}%`);
+  pack.style.setProperty('--strip-rise', `${-4 * tearProgress}px`);
+  pack.style.setProperty('--strip-offset', `${2 * tearProgress}px`);
+  pack.style.setProperty('--strip-turn', `${22 * tearProgress}deg`);
+}
 
-  revealing = true;
-  drawButton.setAttribute('aria-disabled', 'true');
-  stage.dataset.revealing = '';
+function finishTear() {
+  const start = performance.now();
+  const initial = tearProgress;
+  const tearTime = initial > .55 ? 140 : 320;
+  return new Promise(resolve => {
+    function frame(now) {
+      const elapsed = Math.min((now - start) / tearTime, 1);
+      setTear(initial + (1 - initial) * (1 - (1 - elapsed) ** 2));
+      if (elapsed < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function playPackOpening() {
+  stage.dataset.opening = '';
+  pack.dataset.tugging = '';
+  await finishTear();
+  delete pack.dataset.tugging;
+  pack.dataset.released = '';
+  stage.dataset.view = 'card';
+
+  const extraction = cardPosition.animate([
+    { opacity: 1, transform: 'translate(-50%, -30%) rotate(-6deg) scale(.84)' },
+    { opacity: 1, transform: 'translate(-50%, -53%) rotate(-3deg) scale(1.015)', offset: .84 },
+    { opacity: 1, transform: 'translate(-50%, -50%) rotate(-5deg) scale(1)' },
+  ], { duration: 470, easing: 'cubic-bezier(.22,.7,.27,1)' });
+  await extraction.finished;
+  delete stage.dataset.opening;
+}
+
+async function playCardFlip(index) {
   const from = selected === null ? 0 : 180;
   const middle = selected === null ? 72 : 352;
   const end = selected === null ? 180 : 540;
@@ -133,27 +172,109 @@ async function revealCard(index) {
     closing.cancel();
     await opening.finished;
   } finally {
-    completeReveal(index);
+    stage.dataset.form = 'face';
     closing.cancel();
     opening?.cancel();
     lift.cancel();
+  }
+}
+
+async function revealCard(index, fromPack = false) {
+  if (revealing || selected === index) return;
+  if (reducedMotion.matches || typeof rotor.animate !== 'function') {
+    completeReveal(index);
+    return;
+  }
+
+  revealing = true;
+  drawButton.setAttribute('aria-disabled', 'true');
+  try {
+    if (fromPack) {
+      await playPackOpening();
+    } else {
+      stage.dataset.view = 'card';
+    }
+    stage.dataset.revealing = '';
+    await playCardFlip(index);
+  } finally {
+    completeReveal(index);
+    delete stage.dataset.opening;
     delete stage.dataset.revealing;
     drawButton.removeAttribute('aria-disabled');
     revealing = false;
   }
 }
 
+function preparePack() {
+  if (selected !== null) galleryButtons[selected].removeAttribute('aria-current');
+  selected = null;
+  setTear(0);
+  delete pack.dataset.released;
+  delete pack.dataset.tugging;
+  delete stage.dataset.form;
+  stage.dataset.view = 'pack';
+  draftPanel.hidden = true;
+  if (!reducedMotion.matches && typeof pack.animate === 'function') {
+    pack.animate([
+      { opacity: 0, transform: 'translate(-50%, -43%) rotate(-7deg) scale(.97)' },
+      { opacity: 1, transform: 'translate(-50%, -50%) rotate(-3deg) scale(1)' },
+    ], { duration: 230, easing: 'ease-out' });
+  }
+  updateDeckControls();
+}
+
+function openPack() {
+  if (revealing || !remaining.length || stage.dataset.view !== 'pack') return;
+  const index = remaining[Math.floor(Math.random() * remaining.length)];
+  revealCard(index, true);
+}
+
+tearSeal.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || revealing) return;
+  suppressSealClick = false;
+  gesture = { id: event.pointerId, x: event.clientX, distance: tearSeal.getBoundingClientRect().width };
+  pack.dataset.tugging = '';
+  tearSeal.setPointerCapture(event.pointerId);
+});
+
+tearSeal.addEventListener('pointermove', event => {
+  if (event.pointerId !== gesture?.id) return;
+  const distance = event.clientX - gesture.x;
+  if (Math.abs(distance) > 6) suppressSealClick = true;
+  setTear(distance / gesture.distance);
+});
+
+function endGesture(event, cancelled) {
+  if (event.pointerId !== gesture?.id) return;
+  if (!cancelled) setTear((event.clientX - gesture.x) / gesture.distance);
+  gesture = null;
+  delete pack.dataset.tugging;
+  if (!cancelled && tearProgress >= .68) {
+    drawButton.focus({ preventScroll: true });
+    openPack();
+  } else {
+    setTear(0);
+  }
+}
+
+tearSeal.addEventListener('pointerup', event => endGesture(event, false));
+tearSeal.addEventListener('pointercancel', event => endGesture(event, true));
+tearSeal.addEventListener('lostpointercapture', event => endGesture(event, true));
+tearSeal.addEventListener('click', event => {
+  if (event.detail > 0 && suppressSealClick) return;
+  drawButton.focus({ preventScroll: true });
+  openPack();
+});
+
 drawButton.addEventListener('click', () => {
   if (revealing) return;
   if (!remaining.length) {
     remaining = projects.map((_, index) => index);
-    galleryButtons[selected].removeAttribute('aria-current');
-    selected = null;
-    delete stage.dataset.form;
-    draftPanel.hidden = true;
     revealStatus.textContent = '已重新洗牌。';
-    updateDeckControls();
-    return;
+    preparePack();
+  } else if (stage.dataset.view === 'card') {
+    preparePack();
+  } else {
+    openPack();
   }
-  revealCard(remaining[Math.floor(Math.random() * remaining.length)]);
 });
