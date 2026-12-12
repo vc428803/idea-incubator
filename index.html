@@ -185,6 +185,14 @@
     if (crops && !animation) render();
   }
 
+  function watchDevicePixelRatio() {
+    const resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    resolution.addEventListener('change', () => {
+      resize();
+      watchDevicePixelRatio();
+    }, { once: true });
+  }
+
   function drawEgg(index, frame, opacity = 1, crack = 0) {
     ctx.save();
     ctx.globalAlpha = opacity;
@@ -391,6 +399,7 @@
   });
   stage.addEventListener('pointercancel', () => { pointerStart = undefined; });
   new ResizeObserver(resize).observe(stage);
+  watchDevicePixelRatio();
 
   function enableControls() {
     if (!crops || !shellArtwork.complete) return;
